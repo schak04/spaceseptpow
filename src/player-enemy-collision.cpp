@@ -25,6 +25,15 @@ void detectPlayerEnemyCollision() {
     const float playerVisibleTop = 114.0f;
     const float playerVisibleBottom = 386.0f;
 
+    // texture dimensions may differ from the player's rendered dimensions
+    // so convert texture-space pixels -> world units using their ratio
+    // Rectangle: x, y, width, height
+    // for x & y: convert the visible left/top offsets & add player position
+    // for width/height: subtract the boundaries to get the visible size
+    //                   then convert it using the same ratio
+    // example: a 100px texture rendered at 50 world units means a 20px offset
+    // from the texture's left edge becomes a 10-unit offset in world space
+    // (20 / 100) * 50 = 10 world units
     Rectangle playerRec = {
         player.pos.x + playerVisibleLeft / player.texture.width * player.dimensions.x,
         player.pos.y + playerVisibleTop / player.texture.height * player.dimensions.y,
@@ -42,6 +51,14 @@ void detectPlayerEnemyCollision() {
         const float enemyVisibleTop = 101.0f;
         const float enemyVisibleBottom = 400.0f;
 
+        // texture dimensions may differ from the enemy's rendered dimensions
+        // so convert texture-space pixels -> world units using their ratio
+        // Rectangle: x, y, width, height
+        // for x & y: first subtract half the enemy's dimensions to get its top-left corner
+        //            then convert the visible right/bottom offsets (measured from the texture's
+        //            opposite edges) to world units and add them to that corner
+        // for width/height: subtract the boundaries to get the visible size
+        //                   then convert it using the same ratio
         Rectangle enemyRec = {
             enemy.pos.x - enemy.dimensions.x / 2.0f +
                 (regularEnemyTexture.width - enemyVisibleRight) / regularEnemyTexture.width *
