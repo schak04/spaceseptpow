@@ -119,27 +119,61 @@ void updateBossEnemy() {
     const float visibleBottom = 390.0f;
 
     // convert the visible bottom-centre from texture coordinates to screen coordinates
-    const Vector2 muzzle = {
+    const Vector2 bossMuzzlePos = {
         bossEnemy.pos.x - bossEnemy.dimensions.x / 2.0f +
             (visibleLeft + visibleRight) / 2.0f / bossEnemyTexture.width * bossEnemy.dimensions.x,
         bossEnemy.pos.y - bossEnemy.dimensions.y / 2.0f +
             visibleBottom / bossEnemyTexture.height * bossEnemy.dimensions.y};
 
     // aim the projectiles at the player's current position
-    const float dx = player.pos.x + player.dimensions.x / 2.0f - muzzle.x;
-    const float dy = player.pos.y + player.dimensions.y / 2.0f - muzzle.y;
-    // angle gives the spread a direction toward the player
-    const float angle = std::atan2(dy, dx);
-    // tune boss projectile speed separately from the player's projectile speed
-    const float speed = 350.0f;
-    // spread is in radians and controls the angular gap between shots
-    const float spread = 0.18f;
+    // direction vector, d = (dx, dy) -> tells how far the projectile needs to travel
+    // to horizontally and vertically reach the player
+    Vector2 playerCenter = {player.pos.x + player.dimensions.x / 2.0f,
+                            player.pos.y + player.dimensions.y / 2.0f};
+    const float dx = playerCenter.x - bossMuzzlePos.x;
+    const float dy = playerCenter.y - bossMuzzlePos.y;
 
-    // a narrow spread makes the projectiles harder to dodge than a single aimed shot
-    for (int i = 0; i < 4; i++) {
-        const float projectileAngle = angle + (i - 1.5f) * spread;
-        spawnBossProjectile(muzzle,
-                            {std::cos(projectileAngle) * speed, std::sin(projectileAngle) * speed});
+    // (direction vector -> angle) so the aiming direction can be easily adjusted
+    // (by adding or subtracting spread)
+    // while keeping the projectile's speed independent of its direction
+    // since representing direction as an angle makes it easier to rotate
+    // the direction without changing its magnitude (speed)
+    // whereas modifying the X and Y components directly can
+    // unintentionally change the vector's magnitude
+
+    // (dx, dy) -> angle theta
+    // tan (theta) = dy/dx
+    // theta = tan inverse (dy/dx)
+
+    // NOTE: std::atan2 (tan inverse) considers the sign of both coords
+    //       (unlike std::atan)
+    //       which allows it to correctly identify the direction
+    //       in all four quadrants
+    //       and also handles dx == 0 cases
+    const float theta = std::atan2(dy, dx);  // original aiming angle
+
+    const float bossShootingSpeed = 350.0f;
+
+    // controls the angular gap between shots
+    const float spread = 0.18f;  // radians
+
+    // known:
+    // - the angle at which the boss should shoot
+    // - shooting speed of the boss
+    // to calculate: velocity of the boss' projectile
+    // for a vector with magnitude r and angle theta
+    // x = r*cos(theta) and y = r*sin(theta)
+    for (int i = 0; i < BOSS_PROJECTILES_COUNT; i++) {
+        // deviation: how far each projectile deviates from the original aiming angle (theta)
+        // for n projectiles, deviation = i - ((n-1)/2)
+        // i = 0, 1, 2, 3
+        // deviation = -1.5, -0.5, +0.5, +1.5
+        // each deviation value -> symmetrical around 0
+        float deviation = i - (((float)BOSS_PROJECTILES_COUNT - 1.0f) / 2.0f);
+        const float projectileAngle = theta + (deviation * spread);
+        Vector2 bossProjectileVelocity = {std::cos(projectileAngle) * bossShootingSpeed,
+                                          std::sin(projectileAngle) * bossShootingSpeed};
+        spawnBossProjectile(bossMuzzlePos, bossProjectileVelocity);
     }
 }
 

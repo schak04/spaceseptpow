@@ -17,10 +17,10 @@ void resetBossProjectiles() {
     for (BossProjectile& projectile : bossProjectiles) projectile.active = false;
 }
 
-void spawnBossProjectile(Vector2 pos, Vector2 velocity) {
+void spawnBossProjectile(Vector2 bossMuzzlePos, Vector2 velocity) {
     for (BossProjectile& projectile : bossProjectiles) {
         if (!projectile.active) {
-            projectile.pos = pos;
+            projectile.pos = bossMuzzlePos;
             projectile.velocity = velocity;
             projectile.active = true;
             PlaySound(shootingSound);
